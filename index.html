@@ -15,7 +15,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 const canvas=document.getElementById("c");
 function fitCanvas(){
 const aspect=Math.max(0.5,Math.min(3,innerWidth/innerHeight));
-const targetPixels=1024*1024;
+const targetPixels=9*512*512;
 const width=Math.max(2,Math.round(Math.sqrt(targetPixels*aspect)));
 const height=Math.max(2,Math.round(targetPixels/width));
 if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;return true;}
@@ -28,7 +28,7 @@ const KERNEL=`float kernal(vec3 ver){
 vec3 a;
 float b,c,d,e;
 a=ver;
-for(int i=0;i<6;i++){
+for(int i=0;i<7;i++){
 b=length(a);
 c=atan(a.y,a.x)*8.0;
 e=1.0/b;
@@ -56,8 +56,8 @@ const FSHADER=`#version 100
 #define PI 3.14159265358979324
 #define M_L 0.3819660113
 #define M_R 0.6180339887
-#define MAXR 8
-#define SOLVER 8
+#define MAXR 10
+#define SOLVER 10
 precision highp float;
 float kernal(vec3 ver);
 uniform vec3 right,forward,up,origin;
@@ -68,7 +68,7 @@ int sign;
 float v,v1,v2;
 float r1,r2,r3,r4,m1,m2,m3,m4;
 vec3 n,reflect;
-const float step=0.0015;
+const float step=0.0012;
 vec3 color;
 void main(){
 color.r=0.0;
@@ -77,7 +77,7 @@ color.b=0.0;
 sign=0;
 v1=kernal(origin+dir*(step*len));
 v2=kernal(origin);
-for(int k=2;k<1335;k++){
+for(int k=2;k<1668;k++){
 ver=origin+dir*(step*len*float(k));
 v=kernal(ver);
 if(v>0.0&&v1<0.0){
@@ -176,15 +176,18 @@ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 gl.vertexAttribPointer(loc.position,3,gl.FLOAT,false,0,0);
 gl.enableVertexAttribArray(loc.position);
 gl.clearColor(0.0745,0.0667,0.0824,1);gl.clear(gl.COLOR_BUFFER_BIT);
-const halfW=Math.floor(canvas.width/2),halfH=Math.floor(canvas.height/2);
-const views=[[0,halfH,halfW,canvas.height-halfH,az],[halfW,halfH,canvas.width-halfW,canvas.height-halfH,az+0.75],[0,0,halfW,halfH,az+1.5],[halfW,0,canvas.width-halfW,halfH,az+2.25]];
-for(const [vx,vy,vw,vh,ang1] of views){
+const cellW=Math.floor(canvas.width/3),cellH=Math.floor(canvas.height/3);
+for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+const vx=col*cellW,vy=row*cellH;
+const vw=col===2?canvas.width-vx:cellW,vh=row===2?canvas.height-vy:cellH;
+const index=row*3+col,ang1=az+index*Math.PI*2/9;
+const viewEl=Math.max(-1.3,Math.min(1.3,el+(row-1)*0.20+(col-1)*0.08));
 gl.viewport(vx,vy,vw,vh);
 gl.uniform1f(loc.x,vw*2/(vw+vh));gl.uniform1f(loc.y,vh*2/(vw+vh));gl.uniform1f(loc.len,len);
-gl.uniform3f(loc.origin,len*Math.cos(ang1)*Math.cos(el),len*Math.sin(el),len*Math.sin(ang1)*Math.cos(el));
+gl.uniform3f(loc.origin,len*Math.cos(ang1)*Math.cos(viewEl),len*Math.sin(viewEl),len*Math.sin(ang1)*Math.cos(viewEl));
 gl.uniform3f(loc.right,Math.sin(ang1),0,-Math.cos(ang1));
-gl.uniform3f(loc.up,-Math.sin(el)*Math.cos(ang1),Math.cos(el),-Math.sin(el)*Math.sin(ang1));
-gl.uniform3f(loc.forward,-Math.cos(ang1)*Math.cos(el),-Math.sin(el),-Math.sin(ang1)*Math.cos(el));
+gl.uniform3f(loc.up,-Math.sin(viewEl)*Math.cos(ang1),Math.cos(viewEl),-Math.sin(viewEl)*Math.sin(ang1));
+gl.uniform3f(loc.forward,-Math.cos(ang1)*Math.cos(viewEl),-Math.sin(viewEl),-Math.sin(ang1)*Math.cos(viewEl));
 gl.drawArrays(gl.TRIANGLES,0,6);
 }
 }
